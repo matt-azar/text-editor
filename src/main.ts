@@ -20,6 +20,8 @@ import {
   copySelection,
   createDocument,
   caretPosition,
+  addCursorAbove,
+  addCursorBelow,
   duplicateLines,
   ensureVimLoaded,
   indentLines,
@@ -742,6 +744,8 @@ function menuItems(name: string): MenuItem[] {
       { label: "Outdent Line", accel: "o", shortcut: chordHint("edit.outdent"), enabled: hasTab, run: () => withEditor(outdentLines) },
       { label: "Move Line Up", accel: "u", shortcut: chordHint("edit.moveLineUp"), enabled: hasTab, run: () => withEditor((editor) => moveLines(editor, -1)) },
       { label: "Move Line Down", accel: "n", shortcut: chordHint("edit.moveLineDown"), enabled: hasTab, run: () => withEditor((editor) => moveLines(editor, 1)) },
+      { label: "Add Cursor Above", accel: "b", shortcut: chordHint("edit.addCursorAbove"), enabled: hasTab, run: () => withEditor(addCursorAbove) },
+      { label: "Add Cursor Below", accel: "w", shortcut: chordHint("edit.addCursorBelow"), enabled: hasTab, run: () => withEditor(addCursorBelow) },
     ];
   }
   if (name === "View") {
@@ -1205,6 +1209,12 @@ function runCommand(id: CommandId): void {
       return;
     case "edit.moveLineDown":
       withEditor((editor) => moveLines(editor, 1));
+      return;
+    case "edit.addCursorAbove":
+      withEditor(addCursorAbove);
+      return;
+    case "edit.addCursorBelow":
+      withEditor(addCursorBelow);
       return;
     case "view.wordWrap":
       toggleWrap();

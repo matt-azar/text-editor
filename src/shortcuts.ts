@@ -16,6 +16,8 @@ export const COMMAND_DEFS = [
   { id: "edit.outdent", label: "Outdent Line", defaultChord: "Ctrl+[" },
   { id: "edit.moveLineUp", label: "Move Line Up", defaultChord: "Alt+ArrowUp" },
   { id: "edit.moveLineDown", label: "Move Line Down", defaultChord: "Alt+ArrowDown" },
+  { id: "edit.addCursorAbove", label: "Add Cursor Above", defaultChord: "Ctrl+Alt+ArrowUp" },
+  { id: "edit.addCursorBelow", label: "Add Cursor Below", defaultChord: "Ctrl+Alt+ArrowDown" },
   { id: "view.wordWrap", label: "Word Wrap", defaultChord: "Alt+Z" },
   { id: "view.zen", label: "Zen Mode", defaultChord: "Ctrl+Shift+Z" },
   { id: "view.zoomIn", label: "Zoom In", defaultChord: "Ctrl++" },

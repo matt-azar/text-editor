@@ -637,6 +637,7 @@ export function createDocument(
       closeBracketsComp.of(closeBracketsExtensions(settings.autoCloseBrackets)),
       vimComp.of(settings.vimMode ? vimExtension() : []),
       history(),
+      EditorState.allowMultipleSelections.of(true),
       EditorView.editable.of(true),
       bracketMatching(),
       highlightSelectionMatches(),
@@ -816,3 +817,6 @@ export function moveLines(view: EditorView, dir: -1 | 1): boolean {
   view.focus();
   return true;
 }
+
+/** Multi-caret (VS Code Ctrl+Alt+Up/Down); Escape collapses back to one caret. */
+export { addCursorAbove, addCursorBelow } from "@codemirror/commands";

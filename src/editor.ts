@@ -239,6 +239,27 @@ function editorKeymap(vimMode: boolean): Extension {
   ]);
 }
 
+/**
+ * WebKitGTK (Linux) fires `cut` twice for one Ctrl+X. CodeMirror cuts the whole
+ * line when nothing is selected, so the echo takes a second line (or, after a
+ * selection cut, the line that held it). Swallow the repeat within the same task.
+ */
+function dedupeCut(): Extension {
+  let handled = false;
+  return Prec.highest(
+    EditorView.domEventHandlers({
+      cut() {
+        if (handled) return true;
+        handled = true;
+        setTimeout(() => {
+          handled = false;
+        }, 0);
+        return false;
+      },
+    }),
+  );
+}
+
 const darkTheme = EditorView.theme(
   {
     "&": {
@@ -637,6 +658,7 @@ export function createDocument(
       closeBracketsComp.of(closeBracketsExtensions(settings.autoCloseBrackets)),
       vimComp.of(settings.vimMode ? vimExtension() : []),
       history(),
+      dedupeCut(),
       EditorState.allowMultipleSelections.of(true),
       EditorView.editable.of(true),
       bracketMatching(),

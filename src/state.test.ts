@@ -133,16 +133,16 @@ test("normalizeLineSpacing only allows known values", () => {
   assert.equal(normalizeLineSpacing(1), 1);
   assert.equal(normalizeLineSpacing(1.5), 1.5);
   assert.equal(normalizeLineSpacing(2), 2);
-  assert.equal(normalizeLineSpacing(1.3), 1.5);
-  assert.equal(normalizeLineSpacing("nope"), 1.5);
+  assert.equal(normalizeLineSpacing(1.3), 1.2);
+  assert.equal(normalizeLineSpacing("nope"), 1.2);
 });
 
 test("normalizeEditorPadding only allows known values", () => {
   assert.equal(normalizeEditorPadding(0), 0);
   assert.equal(normalizeEditorPadding(8), 8);
   assert.equal(normalizeEditorPadding(24), 24);
-  assert.equal(normalizeEditorPadding(12), 8);
-  assert.equal(normalizeEditorPadding("nope"), 8);
+  assert.equal(normalizeEditorPadding(12), 4);
+  assert.equal(normalizeEditorPadding("nope"), 4);
 });
 
 test("normalizeCaretWidth only allows 1, 2, 3, or block", () => {
@@ -150,8 +150,8 @@ test("normalizeCaretWidth only allows 1, 2, 3, or block", () => {
   assert.equal(normalizeCaretWidth(2), 2);
   assert.equal(normalizeCaretWidth(3), 3);
   assert.equal(normalizeCaretWidth("block"), "block");
-  assert.equal(normalizeCaretWidth(4), 2);
-  assert.equal(normalizeCaretWidth("nope"), 2);
+  assert.equal(normalizeCaretWidth(4), 3);
+  assert.equal(normalizeCaretWidth("nope"), 3);
 });
 
 test("normalizeFontFamily only allows known typefaces", () => {
@@ -162,35 +162,37 @@ test("normalizeFontFamily only allows known typefaces", () => {
   assert.equal(normalizeFontFamily("dos-ega"), "dos-ega");
   assert.equal(normalizeFontFamily("press-start-2p"), "press-start-2p");
   assert.equal(normalizeFontFamily("inconsolata"), "inconsolata");
-  assert.equal(normalizeFontFamily("nope"), "cascadia-code");
-  assert.equal(normalizeFontFamily(undefined), "cascadia-code");
+  assert.equal(normalizeFontFamily("nope"), "inconsolata");
+  assert.equal(normalizeFontFamily(undefined), "inconsolata");
 });
 
 test("normalizeEditorSettings fills defaults", () => {
   assert.deepEqual(normalizeEditorSettings({}), {
-    fontFamily: "cascadia-code",
+    fontFamily: "inconsolata",
     fontSize: 14,
     wordWrap: true,
     lineNumbers: true,
     tabSize: 4,
     insertSpaces: true,
-    lineSpacing: 1.5,
-    editorPadding: 8,
-    highlightCurrentLine: true,
+    lineSpacing: 1.2,
+    editorPadding: 4,
+    highlightCurrentLine: false,
     caretBlink: true,
-    caretWidth: 2,
+    caretWidth: 3,
     autoCloseBrackets: true,
+    autocomplete: false,
     vimMode: false,
   });
   assert.equal(normalizeEditorSettings({ fontSize: 18, wordWrap: false, tabSize: 2 }).fontSize, 18);
   assert.equal(normalizeEditorSettings({ fontSize: 18, wordWrap: false, tabSize: 2 }).wordWrap, false);
   assert.equal(normalizeEditorSettings({ fontSize: 18, wordWrap: false, tabSize: 2 }).tabSize, 2);
   assert.equal(normalizeEditorSettings({ fontFamily: "jetbrains-mono" }).fontFamily, "jetbrains-mono");
-  assert.equal(normalizeEditorSettings({ highlightCurrentLine: false }).highlightCurrentLine, false);
+  assert.equal(normalizeEditorSettings({ highlightCurrentLine: true }).highlightCurrentLine, true);
   assert.equal(normalizeEditorSettings({ caretBlink: false }).caretBlink, false);
   assert.equal(normalizeEditorSettings({ caretWidth: 3 }).caretWidth, 3);
   assert.equal(normalizeEditorSettings({ caretWidth: "block" }).caretWidth, "block");
   assert.equal(normalizeEditorSettings({ autoCloseBrackets: false }).autoCloseBrackets, false);
+  assert.equal(normalizeEditorSettings({ autocomplete: true }).autocomplete, true);
   assert.equal(normalizeEditorSettings({ vimMode: true }).vimMode, true);
   assert.equal(normalizeEditorSettings({ insertSpaces: false }).insertSpaces, false);
   assert.equal(normalizeEditorSettings({ lineSpacing: 2 }).lineSpacing, 2);
@@ -210,10 +212,11 @@ test("editor settings round-trip through storage", () => {
     insertSpaces: false,
     lineSpacing: 2,
     editorPadding: 16,
-    highlightCurrentLine: false,
+    highlightCurrentLine: true,
     caretBlink: false,
     caretWidth: "block",
     autoCloseBrackets: false,
+    autocomplete: true,
     vimMode: true,
   });
   assert.deepEqual(readEditorSettings(storage), {
@@ -225,10 +228,11 @@ test("editor settings round-trip through storage", () => {
     insertSpaces: false,
     lineSpacing: 2,
     editorPadding: 16,
-    highlightCurrentLine: false,
+    highlightCurrentLine: true,
     caretBlink: false,
     caretWidth: "block",
     autoCloseBrackets: false,
+    autocomplete: true,
     vimMode: true,
   });
 });
@@ -261,13 +265,20 @@ test("editor settings migrate legacy localStorage keys", () => {
     caretBlink: false,
     caretWidth: "block",
     autoCloseBrackets: true,
+    autocomplete: false,
     vimMode: true,
   });
 });
 
 test("chrome settings persist between writes", () => {
   const storage = new MemoryStorage();
-  writeChromeSettings(storage, { showTabs: false, showStatusBar: true, lightMode: true });
-  assert.deepEqual(readChromeSettings(storage), { showTabs: false, showStatusBar: true, lightMode: true });
+  writeChromeSettings(storage, { showTabs: false, showStatusBar: true, lightMode: true, followOmarchy: false });
+  assert.deepEqual(readChromeSettings(storage), {
+    showTabs: false,
+    showStatusBar: true,
+    lightMode: true,
+    followOmarchy: false,
+  });
   assert.equal(normalizeChromeSettings({}).lightMode, false);
+  assert.equal(normalizeChromeSettings({}).followOmarchy, true);
 });

@@ -1,4 +1,5 @@
 mod files;
+mod omarchy_theme;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -81,6 +82,12 @@ fn default_line_ending() -> String {
     files::default_line_ending()
 }
 
+/// The Omarchy palette, or `null` when not on Omarchy. Changes arrive as `omarchy-theme` events.
+#[tauri::command]
+fn omarchy_palette() -> Option<omarchy_theme::Palette> {
+    omarchy_theme::read_palette()
+}
+
 #[tauri::command]
 fn startup_files() -> Vec<String> {
     files::startup_files()
@@ -97,6 +104,7 @@ pub fn run() {
                     .plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.handle().plugin(tauri_plugin_process::init())?;
             }
+            omarchy_theme::watch(app.handle().clone());
             Ok(())
         })
         .manage(RecentFiles {
@@ -112,6 +120,7 @@ pub fn run() {
             forget_recent,
             default_line_ending,
             startup_files,
+            omarchy_palette,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

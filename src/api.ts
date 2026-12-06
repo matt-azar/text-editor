@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { OmarchyPalette } from "./omarchy.ts";
 import type { LineEnding } from "./state.ts";
 
 export type TextDocument = {
@@ -47,4 +49,14 @@ export function errorText(error: unknown): string {
   if (typeof error === "string" && error.trim()) return error;
   if (error instanceof Error && error.message) return error.message;
   return "Something went wrong.";
+}
+
+/** Omarchy's current theme palette, or `null` off Omarchy. */
+export function omarchyPalette(): Promise<OmarchyPalette | null> {
+  return invoke<OmarchyPalette | null>("omarchy_palette");
+}
+
+/** Called on every Omarchy theme switch; resolves to an unsubscribe function. */
+export function onOmarchyPalette(handler: (palette: OmarchyPalette | null) => void): Promise<() => void> {
+  return listen<OmarchyPalette | null>("omarchy-theme", (event) => handler(event.payload));
 }

@@ -7,6 +7,8 @@ import {
   errorText,
   forgetRecent,
   loadRecent,
+  omarchyPalette,
+  onOmarchyPalette,
   pickOpenPaths,
   pickSavePath,
   readText,
@@ -14,6 +16,7 @@ import {
   startupFiles,
   writeText,
 } from "./api.ts";
+import { PALETTE_VARS, paletteVars, type OmarchyPalette } from "./omarchy.ts";
 import {
   applyLanguage,
   applySettings,
@@ -24,6 +27,7 @@ import {
   addCursorBelow,
   duplicateLines,
   ensureVimLoaded,
+  setOmarchyColors,
   indentLines,
   insertLineAbove,
   moveLines,
@@ -174,13 +178,33 @@ type ChromeSettings = {
   showTabs: boolean;
   showStatusBar: boolean;
   lightMode: boolean;
+  followOmarchy: boolean;
 };
 
 const settings: EditorSettings = readEditorSettings(localStorage);
 const chrome: ChromeSettings = readChromeSettings(localStorage);
 
+/** The Omarchy desktop theme's palette; `null` off Omarchy (Windows, other Linux desktops). */
+let omarchy: OmarchyPalette | null = null;
+
+function followingOmarchy(): boolean {
+  return omarchy !== null && chrome.followOmarchy;
+}
+
+/** Light or dark, from the Omarchy theme when following it, else the Light Mode setting. */
+function lightNow(): boolean {
+  return omarchy && chrome.followOmarchy ? omarchy.light : chrome.lightMode;
+}
+
 function applyAppTheme(): void {
-  document.documentElement.dataset.theme = chrome.lightMode ? "light" : "dark";
+  const root = document.documentElement;
+  root.dataset.theme = lightNow() ? "light" : "dark";
+  // Inline variables beat both the dark and light defaults in styles.css.
+  for (const name of PALETTE_VARS) root.style.removeProperty(name);
+  if (omarchy && chrome.followOmarchy) {
+    for (const [name, value] of Object.entries(paletteVars(omarchy))) root.style.setProperty(name, value);
+  }
+  setOmarchyColors(followingOmarchy());
 }
 
 function inTauri(): boolean {
@@ -226,7 +250,7 @@ function createTab(name: string, text: string, path: string | null, lineEnding: 
     name,
     lineEnding,
     savedText: text,
-    doc: createDocument(text, settings, onEditorUpdate, chrome.lightMode),
+    doc: createDocument(text, settings, onEditorUpdate, lightNow()),
     dirty: false,
     languageSeq: 0,
   };
@@ -255,7 +279,7 @@ function showTab(tab: Tab): void {
     view.setState(tab.doc);
   }
   view.dispatch({ effects: [] });
-  tab.doc = applySettings(view, settings, chrome.lightMode);
+  tab.doc = applySettings(view, settings, lightNow());
   paintStatus(tab);
   view.focus();
 }
@@ -341,6 +365,13 @@ function toggleShowStatusBar(): void {
 
 function toggleLightMode(): void {
   chrome.lightMode = !chrome.lightMode;
+  saveChrome();
+  applyAppTheme();
+  pushSettings();
+}
+
+function toggleFollowOmarchy(): void {
+  chrome.followOmarchy = !chrome.followOmarchy;
   saveChrome();
   applyAppTheme();
   pushSettings();
@@ -667,6 +698,12 @@ function toggleAutoCloseBrackets(): void {
   pushSettings();
 }
 
+function toggleAutocomplete(): void {
+  settings.autocomplete = !settings.autocomplete;
+  saveSettings();
+  pushSettings();
+}
+
 function setLineSpacing(spacing: number): void {
   settings.lineSpacing = spacing;
   saveSettings();
@@ -688,9 +725,9 @@ function setFontFamily(family: FontFamilyId): void {
 function pushSettings(): void {
   for (const tab of tabs) {
     if (view && tab.id === activeId) {
-      tab.doc = applySettings(view, settings, chrome.lightMode);
+      tab.doc = applySettings(view, settings, lightNow());
     } else {
-      tab.doc = retarget(tab.doc, settings, chrome.lightMode);
+      tab.doc = retarget(tab.doc, settings, lightNow());
     }
   }
 }
@@ -761,7 +798,10 @@ function menuItems(name: string): MenuItem[] {
       },
       { label: "Show Tabs", accel: "t", enabled: true, checked: chrome.showTabs, run: toggleShowTabs },
       { label: "Show Status Bar", accel: "s", enabled: true, checked: chrome.showStatusBar, run: toggleShowStatusBar },
-      { label: "Light Mode", accel: "m", enabled: true, checked: chrome.lightMode, run: toggleLightMode },
+      ...(omarchy
+        ? [{ label: "Follow Omarchy Theme", accel: "f", enabled: true, checked: chrome.followOmarchy, run: toggleFollowOmarchy }]
+        : []),
+      { label: "Light Mode", accel: "m", enabled: !followingOmarchy(), checked: lightNow(), run: toggleLightMode },
       { label: "Zen Mode", accel: "z", shortcut: chordHint("view.zen"), enabled: true, checked: zenMode, run: toggleZenMode },
       { label: "Zoom In", accel: "i", shortcut: chordHint("view.zoomIn"), enabled: true, run: () => zoom(1) },
       { label: "Zoom Out", accel: "o", shortcut: chordHint("view.zoomOut"), enabled: true, run: () => zoom(-1) },
@@ -855,6 +895,13 @@ function menuItems(name: string): MenuItem[] {
             enabled: true,
             checked: settings.autoCloseBrackets,
             run: toggleAutoCloseBrackets,
+          },
+          {
+            label: "Autocomplete",
+            accel: "c",
+            enabled: true,
+            checked: settings.autocomplete,
+            run: toggleAutocomplete,
           },
         ],
       },
@@ -1459,7 +1506,7 @@ async function refreshMaximize(): Promise<void> {
   const maximized = await getCurrentWindow().isMaximized();
   maxButton.setAttribute("aria-label", maximized ? "Restore" : "Maximize");
   maxButton.innerHTML = maximized
-    ? '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2.5" y="1" width="6" height="6" fill="none" stroke="currentColor"/><rect x="1" y="3" width="6" height="6" fill="#181818" stroke="currentColor"/></svg>'
+    ? '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2.5" y="1" width="6" height="6" fill="none" stroke="currentColor"/><rect x="1" y="3" width="6" height="6" style="fill:var(--bg)" stroke="currentColor"/></svg>'
     : '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor"/></svg>';
 }
 
@@ -1527,6 +1574,15 @@ async function boot(): Promise<void> {
       // Opening from the menu still works when drag-and-drop is unavailable.
     }
     void refreshMaximize();
+    // Before showing the window, so it opens in the desktop's colors instead of flashing ours.
+    omarchy = await omarchyPalette().catch(() => null);
+    applyAppTheme();
+    pushSettings();
+    await onOmarchyPalette((palette) => {
+      omarchy = palette;
+      applyAppTheme();
+      pushSettings();
+    }).catch(() => undefined);
     // Show before boot IPC / startup files so the window is not held invisible.
     await win.show();
   }

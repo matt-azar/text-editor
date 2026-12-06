@@ -36,7 +36,7 @@
 
 :root {
   color-scheme: dark;
-  --bg: #181818;
+  --bg: #101315;
   --raised: #2a2a2a;
   --tab-active: #222;
   --text: #c8c8c8;
@@ -45,6 +45,9 @@
   --line: #2b2b2b;
   --selection: #264f78;
   --mark: #d0d0d0;
+  --caret: #aeafad;
+  --accent: #569cd6;
+  --danger: #c45c5c;
   --close: #c42b1c;
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }
@@ -60,6 +63,9 @@
   --line: #222121;
   --selection: #add6ff;
   --mark: #404040;
+  --caret: #1e1e1e;
+  --accent: #0550ae;
+  --danger: #a12828;
 }
 
 * { box-sizing: border-box; }
@@ -412,6 +418,19 @@ body.zen #editor {
   border-radius: 4px;
 }
 
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--selection);
+  color: var(--text);
+}
+
 .cm-panel.cm-search [name="close"] {
   color: var(--text);
   background: transparent;
@@ -573,12 +592,7 @@ body.zen #editor {
 
 .shortcut-row.conflict .shortcut-label,
 .shortcut-row.conflict .shortcut-bind {
-  color: #c45c5c;
-}
-
-:root[data-theme="light"] .shortcut-row.conflict .shortcut-label,
-:root[data-theme="light"] .shortcut-row.conflict .shortcut-bind {
-  color: #a12828;
+  color: var(--danger);
 }
 
 .shortcut-bind {

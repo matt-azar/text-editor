@@ -1,4 +1,4 @@
-import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import { autocompletion, closeBrackets, closeBracketsKeymap, completeAnyWord } from "@codemirror/autocomplete";
 import {
   defaultKeymap,
   history,
@@ -47,10 +47,11 @@ const caretComp = new Compartment();
 const themeComp = new Compartment();
 const languageComp = new Compartment();
 const closeBracketsComp = new Compartment();
+const autocompleteComp = new Compartment();
 const vimComp = new Compartment();
 const keymapComp = new Compartment();
 
-/** Syntax colors for the dark editor chrome (#181818). */
+/** Syntax colors for the dark editor chrome (#101315). */
 const darkHighlight = HighlightStyle.define(
   [
     { tag: t.comment, color: "#6a9955" },
@@ -264,7 +265,7 @@ const darkTheme = EditorView.theme(
   {
     "&": {
       height: "100%",
-      backgroundColor: "#181818",
+      backgroundColor: "#101315",
       color: "#c8c8c8",
     },
     ".cm-content": {
@@ -284,7 +285,7 @@ const darkTheme = EditorView.theme(
       backgroundColor: "#264f78 !important",
     },
     ".cm-gutters": {
-      backgroundColor: "#181818",
+      backgroundColor: "#101315",
       color: "#6e6e6e",
       border: "none",
     },
@@ -359,6 +360,13 @@ function activeLineExtensions(enabled: boolean): Extension[] {
 /** Auto-close `()[]{}` and quotes; wrap selection; Backspace deletes the pair. */
 function closeBracketsExtensions(enabled: boolean): Extension[] {
   return enabled ? [closeBrackets(), keymap.of(closeBracketsKeymap)] : [];
+}
+
+/** Completion popup: words already in the file, plus whatever the language supplies. */
+function autocompleteExtensions(enabled: boolean): Extension[] {
+  return enabled
+    ? [autocompletion(), EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }])]
+    : [];
 }
 
 type GraphemeSegmenter = {
@@ -475,7 +483,7 @@ class BlockCaretMarker implements LayerMarker {
 
 function blockCaretMarkers(view: EditorView, light: boolean): readonly BlockCaretMarker[] {
   const textFallback = light ? "#1e1e1e" : "#c8c8c8";
-  const pageFallback = light ? "#f0ead6" : "#181818";
+  const pageFallback = light ? "#f0ead6" : "#101315";
   const pageColor = opaqueColor(getComputedStyle(view.dom).backgroundColor, pageFallback);
   const base = documentBase(view);
   const markers: BlockCaretMarker[] = [];
@@ -631,6 +639,7 @@ function settingEffects(settings: EditorSettings, lightMode: boolean) {
     caretComp.reconfigure(caretExtensions(settings.caretBlink, settings.caretWidth, lightMode, settings.vimMode)),
     themeComp.reconfigure(lightMode ? lightTheme : darkTheme),
     closeBracketsComp.reconfigure(closeBracketsExtensions(settings.autoCloseBrackets)),
+    autocompleteComp.reconfigure(autocompleteExtensions(settings.autocomplete)),
     vimComp.reconfigure(settings.vimMode ? vimExtension() : []),
     keymapComp.reconfigure(editorKeymap(settings.vimMode)),
   ];
@@ -656,6 +665,7 @@ export function createDocument(
       languageComp.of([]),
       highlightExtensions,
       closeBracketsComp.of(closeBracketsExtensions(settings.autoCloseBrackets)),
+      autocompleteComp.of(autocompleteExtensions(settings.autocomplete)),
       vimComp.of(settings.vimMode ? vimExtension() : []),
       history(),
       dedupeCut(),

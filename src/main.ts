@@ -667,6 +667,12 @@ function toggleAutoCloseBrackets(): void {
   pushSettings();
 }
 
+function toggleAutocomplete(): void {
+  settings.autocomplete = !settings.autocomplete;
+  saveSettings();
+  pushSettings();
+}
+
 function setLineSpacing(spacing: number): void {
   settings.lineSpacing = spacing;
   saveSettings();
@@ -855,6 +861,13 @@ function menuItems(name: string): MenuItem[] {
             enabled: true,
             checked: settings.autoCloseBrackets,
             run: toggleAutoCloseBrackets,
+          },
+          {
+            label: "Autocomplete",
+            accel: "c",
+            enabled: true,
+            checked: settings.autocomplete,
+            run: toggleAutocomplete,
           },
         ],
       },
@@ -1459,7 +1472,7 @@ async function refreshMaximize(): Promise<void> {
   const maximized = await getCurrentWindow().isMaximized();
   maxButton.setAttribute("aria-label", maximized ? "Restore" : "Maximize");
   maxButton.innerHTML = maximized
-    ? '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2.5" y="1" width="6" height="6" fill="none" stroke="currentColor"/><rect x="1" y="3" width="6" height="6" fill="#181818" stroke="currentColor"/></svg>'
+    ? '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2.5" y="1" width="6" height="6" fill="none" stroke="currentColor"/><rect x="1" y="3" width="6" height="6" style="fill:var(--bg)" stroke="currentColor"/></svg>'
     : '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor"/></svg>';
 }
 

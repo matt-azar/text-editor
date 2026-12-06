@@ -16,6 +16,8 @@ export type StoredEditorSettings = {
   caretWidth: CaretWidth;
   /** Auto-insert closing `()[]{}` and quotes; wrap selection when present. */
   autoCloseBrackets: boolean;
+  /** Suggest completions while typing (words in the file, plus language keywords). */
+  autocomplete: boolean;
   vimMode: boolean;
 };
 
@@ -26,18 +28,19 @@ export type StoredChromeSettings = {
 };
 
 export const DEFAULT_EDITOR_SETTINGS: StoredEditorSettings = {
-  fontFamily: "cascadia-code",
+  fontFamily: "inconsolata",
   fontSize: 14,
   wordWrap: true,
   lineNumbers: true,
   tabSize: 4,
   insertSpaces: true,
-  lineSpacing: 1.5,
-  editorPadding: 8,
-  highlightCurrentLine: true,
+  lineSpacing: 1.2,
+  editorPadding: 4,
+  highlightCurrentLine: false,
   caretBlink: true,
-  caretWidth: 2,
+  caretWidth: 3,
   autoCloseBrackets: true,
+  autocomplete: false,
   vimMode: false,
 };
 
@@ -136,10 +139,11 @@ export function normalizeEditorSettings(raw: RawEditorSettings | null | undefine
     insertSpaces: raw?.insertSpaces !== false,
     lineSpacing: normalizeLineSpacing(raw?.lineSpacing),
     editorPadding: normalizeEditorPadding(raw?.editorPadding),
-    highlightCurrentLine: raw?.highlightCurrentLine !== false,
+    highlightCurrentLine: raw?.highlightCurrentLine === true,
     caretBlink: blink !== false,
     caretWidth: raw?.thickCursor === true ? "block" : normalizeCaretWidth(raw?.caretWidth ?? raw?.cursorWidth),
     autoCloseBrackets: raw?.autoCloseBrackets !== false,
+    autocomplete: raw?.autocomplete === true,
     vimMode: raw?.vimMode === true,
   };
 }
@@ -171,12 +175,13 @@ export function readEditorSettings(storage: Storage): StoredEditorSettings {
     insertSpaces: storage.getItem("text-editor-insert-spaces") !== "off",
     lineSpacing: Number(storage.getItem("text-editor-line-spacing")),
     editorPadding: Number(storage.getItem("text-editor-editor-padding")),
-    highlightCurrentLine: storage.getItem("text-editor-active-line") !== "off",
+    highlightCurrentLine: storage.getItem("text-editor-active-line") === "on",
     caretBlink: (storage.getItem("text-editor-caret-blink") ?? storage.getItem("text-editor-cursor-blink")) !== "off",
     caretWidth: (storage.getItem("text-editor-caret-width") ?? storage.getItem("text-editor-cursor-width")) === "block"
       ? "block"
       : Number(storage.getItem("text-editor-caret-width") ?? storage.getItem("text-editor-cursor-width")),
     autoCloseBrackets: storage.getItem("text-editor-auto-close-brackets") !== "off",
+    autocomplete: storage.getItem("text-editor-autocomplete") === "on",
     vimMode: storage.getItem("text-editor-vim") === "on",
     thickCursor: storage.getItem("text-editor-thick-cursor") === "on",
   });
@@ -197,6 +202,7 @@ export function writeEditorSettings(storage: Storage, settings: StoredEditorSett
   storage.setItem("text-editor-caret-blink", settings.caretBlink ? "on" : "off");
   storage.setItem("text-editor-caret-width", String(settings.caretWidth));
   storage.setItem("text-editor-auto-close-brackets", settings.autoCloseBrackets ? "on" : "off");
+  storage.setItem("text-editor-autocomplete", settings.autocomplete ? "on" : "off");
   storage.setItem("text-editor-vim", settings.vimMode ? "on" : "off");
 }
 

@@ -272,7 +272,13 @@ test("editor settings migrate legacy localStorage keys", () => {
 
 test("chrome settings persist between writes", () => {
   const storage = new MemoryStorage();
-  writeChromeSettings(storage, { showTabs: false, showStatusBar: true, lightMode: true });
-  assert.deepEqual(readChromeSettings(storage), { showTabs: false, showStatusBar: true, lightMode: true });
+  writeChromeSettings(storage, { showTabs: false, showStatusBar: true, lightMode: true, followOmarchy: false });
+  assert.deepEqual(readChromeSettings(storage), {
+    showTabs: false,
+    showStatusBar: true,
+    lightMode: true,
+    followOmarchy: false,
+  });
   assert.equal(normalizeChromeSettings({}).lightMode, false);
+  assert.equal(normalizeChromeSettings({}).followOmarchy, true);
 });

@@ -197,10 +197,52 @@ const lightHighlight = HighlightStyle.define(
   { themeType: "light" },
 );
 
-const highlightExtensions: Extension = [
-  syntaxHighlighting(darkHighlight),
-  syntaxHighlighting(lightHighlight),
-];
+/** Syntax colors from the Omarchy theme, via the `--syn-*` variables `omarchy.ts` sets. */
+const omarchyHighlight = HighlightStyle.define([
+  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment, t.documentMeta], color: "var(--syn-comment)", fontStyle: "italic" },
+  { tag: [t.keyword, t.operatorKeyword, t.definitionKeyword, t.modifier, t.self], color: "var(--syn-keyword)" },
+  { tag: [t.controlKeyword, t.moduleKeyword, t.meta, t.processingInstruction], color: "var(--syn-control)" },
+  { tag: [t.atom, t.bool, t.null, t.number, t.integer, t.float, t.color], color: "var(--syn-number)" },
+  { tag: [t.string, t.character, t.attributeValue, t.monospace], color: "var(--syn-string)" },
+  { tag: [t.special(t.string), t.escape], color: "var(--syn-escape)" },
+  { tag: t.regexp, color: "var(--syn-regexp)" },
+  { tag: [t.typeName, t.className, t.namespace, t.macroName, t.definition(t.typeName)], color: "var(--syn-type)" },
+  {
+    tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName)), t.annotation],
+    color: "var(--syn-function)",
+  },
+  { tag: [t.propertyName, t.definition(t.propertyName)], color: "var(--syn-property)" },
+  { tag: [t.variableName, t.definition(t.variableName), t.local(t.variableName), t.labelName], color: "var(--syn-variable)" },
+  {
+    tag: [t.operator, t.compareOperator, t.arithmeticOperator, t.logicOperator, t.bitwiseOperator, t.punctuation, t.separator],
+    color: "var(--syn-operator)",
+  },
+  { tag: [t.bracket, t.angleBracket, t.squareBracket, t.paren, t.brace], color: "var(--syn-bracket)" },
+  { tag: [t.heading, t.heading1, t.heading2], color: "var(--syn-heading)", fontWeight: "bold" },
+  { tag: t.strong, fontWeight: "bold" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  { tag: t.strikethrough, textDecoration: "line-through" },
+  { tag: [t.link, t.url], color: "var(--syn-link)", textDecoration: "underline" },
+  { tag: t.tagName, color: "var(--syn-tag)" },
+  { tag: t.attributeName, color: "var(--syn-attribute)" },
+  { tag: t.invalid, color: "var(--syn-invalid)" },
+]);
+
+const highlightComp = new Compartment();
+
+/** True while the window follows the Omarchy theme; picks the syntax colors. */
+let omarchyColors = false;
+
+/** Switch syntax colors to the Omarchy palette (or back); takes effect on the next settings push. */
+export function setOmarchyColors(on: boolean): void {
+  omarchyColors = on;
+}
+
+function highlightExtensions(): Extension {
+  return omarchyColors
+    ? syntaxHighlighting(omarchyHighlight)
+    : [syntaxHighlighting(darkHighlight), syntaxHighlighting(lightHighlight)];
+}
 
 /** Lazy so default (Vim off) cold start skips `@replit/codemirror-vim`. */
 let vimFactory: (() => Extension) | null = null;
@@ -265,11 +307,11 @@ const darkTheme = EditorView.theme(
   {
     "&": {
       height: "100%",
-      backgroundColor: "#101315",
-      color: "#c8c8c8",
+      backgroundColor: "var(--bg)",
+      color: "var(--text)",
     },
     ".cm-content": {
-      caretColor: "#aeafad",
+      caretColor: "var(--caret)",
       userSelect: "text",
       "-webkit-user-select": "text",
     },
@@ -279,14 +321,14 @@ const darkTheme = EditorView.theme(
     },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
       {
-        backgroundColor: "#264f78 !important",
+        backgroundColor: "var(--selection) !important",
       },
     ".cm-selectionLayer .cm-selectionBackground": {
-      backgroundColor: "#264f78 !important",
+      backgroundColor: "var(--selection) !important",
     },
     ".cm-gutters": {
-      backgroundColor: "#101315",
-      color: "#6e6e6e",
+      backgroundColor: "var(--bg)",
+      color: "var(--faint)",
       border: "none",
     },
     ".cm-activeLine, .cm-activeLineGutter": {
@@ -301,11 +343,11 @@ const lightTheme = EditorView.theme(
   {
     "&": {
       height: "100%",
-      backgroundColor: "#f0ead6",
-      color: "#1e1e1e",
+      backgroundColor: "var(--bg)",
+      color: "var(--text)",
     },
     ".cm-content": {
-      caretColor: "#1e1e1e",
+      caretColor: "var(--caret)",
       userSelect: "text",
       "-webkit-user-select": "text",
     },
@@ -315,14 +357,14 @@ const lightTheme = EditorView.theme(
     },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
       {
-        backgroundColor: "#add6ff !important",
+        backgroundColor: "var(--selection) !important",
       },
     ".cm-selectionLayer .cm-selectionBackground": {
-      backgroundColor: "#add6ff !important",
+      backgroundColor: "var(--selection) !important",
     },
     ".cm-gutters": {
-      backgroundColor: "#f0ead6",
-      color: "#8a8a8a",
+      backgroundColor: "var(--bg)",
+      color: "var(--faint)",
       border: "none",
     },
     ".cm-activeLine, .cm-activeLineGutter": {
@@ -552,8 +594,8 @@ function blockCaretLayer(light: boolean): Extension {
   });
 }
 
-function caretColor(light: boolean): string {
-  return light ? "#1e1e1e" : "#aeafad";
+function caretColor(_light: boolean): string {
+  return "var(--caret)";
 }
 
 /** Vim paints its block caret in the text color. Reverse it so the glyph stays readable, matching our block caret. */
@@ -638,6 +680,7 @@ function settingEffects(settings: EditorSettings, lightMode: boolean) {
     activeLineComp.reconfigure(activeLineExtensions(settings.highlightCurrentLine)),
     caretComp.reconfigure(caretExtensions(settings.caretBlink, settings.caretWidth, lightMode, settings.vimMode)),
     themeComp.reconfigure(lightMode ? lightTheme : darkTheme),
+    highlightComp.reconfigure(highlightExtensions()),
     closeBracketsComp.reconfigure(closeBracketsExtensions(settings.autoCloseBrackets)),
     autocompleteComp.reconfigure(autocompleteExtensions(settings.autocomplete)),
     vimComp.reconfigure(settings.vimMode ? vimExtension() : []),
@@ -663,7 +706,7 @@ export function createDocument(
       caretComp.of(caretExtensions(settings.caretBlink, settings.caretWidth, lightMode, settings.vimMode)),
       themeComp.of(lightMode ? lightTheme : darkTheme),
       languageComp.of([]),
-      highlightExtensions,
+      highlightComp.of(highlightExtensions()),
       closeBracketsComp.of(closeBracketsExtensions(settings.autoCloseBrackets)),
       autocompleteComp.of(autocompleteExtensions(settings.autocomplete)),
       vimComp.of(settings.vimMode ? vimExtension() : []),

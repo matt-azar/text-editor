@@ -25,6 +25,8 @@ export type StoredChromeSettings = {
   showTabs: boolean;
   showStatusBar: boolean;
   lightMode: boolean;
+  /** Use the Omarchy desktop theme's colors when there is one; `lightMode` applies otherwise. */
+  followOmarchy: boolean;
 };
 
 export const DEFAULT_EDITOR_SETTINGS: StoredEditorSettings = {
@@ -48,6 +50,7 @@ export const DEFAULT_CHROME_SETTINGS: StoredChromeSettings = {
   showTabs: true,
   showStatusBar: true,
   lightMode: false,
+  followOmarchy: true,
 };
 
 export const TAB_SIZE_OPTIONS = [2, 4, 8] as const;
@@ -153,6 +156,7 @@ export function normalizeChromeSettings(raw: Partial<StoredChromeSettings> | nul
     showTabs: raw?.showTabs !== false,
     showStatusBar: raw?.showStatusBar !== false,
     lightMode: raw?.lightMode === true,
+    followOmarchy: raw?.followOmarchy !== false,
   };
 }
 

@@ -2,6 +2,42 @@
 
 A small frameless text editor for Windows and Linux, built with Tauri 2 and CodeMirror 6.
 
+## Features
+
+- Tabs; the Open dialog takes several files at once, each opening in its own tab.
+- Optional Vim mode, with `:w`, `:q`, `:wq`, `:x` and `:qa`.
+- Multiple carets with Ctrl+Alt+Up/Down.
+- **Settings › Programming:** auto-close brackets, and autocomplete (off by default) that suggests words from the file plus language keywords.
+- Light and dark palettes, or the Omarchy desktop theme (below).
+
+## Omarchy
+
+On [Omarchy](https://omarchy.org), the editor reads the current theme's `colors.toml` and watches it, so switching themes recolors the window, editor and syntax highlighting at once, light or dark. Turn it off with **View › Follow Omarchy Theme**. On other desktops, the built-in palettes are used.
+
+To put it in the app launcher, build the release binary, link it onto your `PATH`, and add a desktop entry:
+
+```
+npx tauri build --no-bundle
+ln -sf "$PWD/src-tauri/target/release/text-editor" ~/.local/bin/text-editor
+```
+
+`~/.local/share/applications/text-editor.desktop`:
+
+```
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+Comment=A small frameless text editor
+Exec=text-editor %F
+Icon=text-editor
+StartupWMClass=text-editor
+Categories=Development;
+MimeType=text/plain;text/markdown
+Terminal=false
+```
+
+To update after pulling, rerun `npx tauri build --no-bundle`. The link already points at the new binary.
+
 ## Download
 
 **[Windows installer (v0.1.12)](https://text-editor-download.apps.grok.bot/Text-Editor_0.1.12_x64-setup.exe)** — `Text-Editor_0.1.12_x64-setup.exe` (~2.89&nbsp;MB)

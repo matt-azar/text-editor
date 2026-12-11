@@ -25,6 +25,16 @@ export function pickSavePath(suggestedName: string): Promise<string | null> {
   return invoke<string | null>("pick_save_path", { suggestedName });
 }
 
+/** Bytes of an image file a Markdown preview references. */
+export function readImage(path: string): Promise<ArrayBuffer> {
+  return invoke<ArrayBuffer>("read_image", { path });
+}
+
+/** Open an http(s) or mailto link in the default browser or mail client. */
+export function openExternal(url: string): Promise<void> {
+  return invoke("open_external", { url });
+}
+
 export function loadRecent(): Promise<string[]> {
   return invoke<string[]>("load_recent");
 }

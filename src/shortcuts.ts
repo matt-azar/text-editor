@@ -20,6 +20,7 @@ export const COMMAND_DEFS = [
   { id: "edit.addCursorBelow", label: "Add Cursor Below", defaultChord: "Ctrl+Alt+ArrowDown" },
   { id: "view.wordWrap", label: "Word Wrap", defaultChord: "Alt+Z" },
   { id: "view.zen", label: "Zen Mode", defaultChord: "Ctrl+Shift+Z" },
+  { id: "view.markdownPreview", label: "Markdown Preview", defaultChord: "Ctrl+Shift+M" },
   { id: "view.zoomIn", label: "Zoom In", defaultChord: "Ctrl++" },
   { id: "view.zoomOut", label: "Zoom Out", defaultChord: "Ctrl+-" },
   { id: "view.zoomReset", label: "Reset Zoom", defaultChord: "Ctrl+0" },

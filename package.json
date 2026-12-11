@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/state.test.ts src/shortcuts.test.ts src/language.test.ts src/omarchy.test.ts",
+    "test": "node --experimental-strip-types --test src/state.test.ts src/shortcuts.test.ts src/language.test.ts src/omarchy.test.ts src/markdown.test.ts",
     "tauri": "tauri",
     "tauri:build:linux": "tauri build --bundles appimage,deb",
     "tauri:build:windows": "tauri build --bundles nsis"
@@ -16,6 +16,7 @@
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",
+    "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/language": "^6.13.1",
     "@codemirror/language-data": "^6.5.2",
     "@codemirror/search": "^6.7.2",
@@ -26,10 +27,18 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
-    "codemirror-lang-zig": "^0.1.0"
+    "codemirror-lang-zig": "^0.1.0",
+    "dompurify": "^3.5.1",
+    "katex": "^0.19.1",
+    "markdown-it": "^14.3.3",
+    "markdown-it-footnote": "^4.0.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
+    "@types/jsdom": "^30.0.0",
+    "@types/markdown-it": "^14.2.0",
+    "@types/markdown-it-footnote": "^3.0.4",
+    "jsdom": "^31.2.0",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
   }

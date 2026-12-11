@@ -11,6 +11,8 @@ import {
   onOmarchyPalette,
   pickOpenPaths,
   pickSavePath,
+  openExternal,
+  readImage,
   readText,
   rememberRecent,
   startupFiles,
@@ -42,7 +44,9 @@ import {
   runUndo,
   type EditorSettings,
 } from "./editor.ts";
-import { languageSupportForPath } from "./language.ts";
+import { isMarkdownPath, languageSupportForPath } from "./language.ts";
+import { localTarget } from "./markdown.ts";
+import { createPreview } from "./preview.ts";
 import {
   chordFromEvent,
   chordLookup,
@@ -72,6 +76,7 @@ import {
   CARET_WIDTH_OPTIONS,
   EDITOR_PADDING_OPTIONS,
   FONT_OPTIONS,
+  fontStackFor,
   LINE_SPACING_OPTIONS,
   TAB_SIZE_OPTIONS,
   windowTitle,
@@ -151,7 +156,9 @@ function refreshEmptyShortcuts(): void {
 const titlebarEl = document.querySelector("#titlebar") as HTMLElement;
 const tabsEl = document.querySelector("#tabs") as HTMLElement;
 const emptyEl = document.querySelector("#empty") as HTMLElement;
+const workspaceEl = document.querySelector("#workspace") as HTMLElement;
 const editorEl = document.querySelector("#editor") as HTMLElement;
+const previewEl = document.querySelector("#preview") as HTMLElement;
 const statusEl = document.querySelector("#status") as HTMLElement;
 const statusPath = document.querySelector("#status-path") as HTMLElement;
 const statusPos = document.querySelector("#status-pos") as HTMLElement;
@@ -179,6 +186,7 @@ type ChromeSettings = {
   showStatusBar: boolean;
   lightMode: boolean;
   followOmarchy: boolean;
+  markdownPreview: boolean;
 };
 
 const settings: EditorSettings = readEditorSettings(localStorage);
@@ -241,6 +249,98 @@ function onEditorUpdate(state: EditorState): void {
   const button = tabsEl.querySelector<HTMLElement>(`[data-tab="${tab.id}"] .dirty`);
   if (button) button.hidden = !dirty;
   if (changed) void syncTitle();
+  schedulePreview();
+}
+
+const IMAGE_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+  bmp: "image/bmp",
+  ico: "image/x-icon",
+  avif: "image/avif",
+};
+
+const preview = createPreview(previewEl, {
+  openLink(href) {
+    if (/^(https?:|mailto:)/i.test(href)) {
+      void openExternal(href).catch((error: unknown) => showError(errorText(error)));
+      return;
+    }
+    // Any other scheme is not ours to follow; a drive letter is a path, not a scheme.
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[a-z]:[\\/]/i.test(href)) return;
+    const path = localTarget(href, activeTab()?.path);
+    if (path) void openPath(path);
+  },
+  async loadImage(src) {
+    const path = localTarget(src, activeTab()?.path);
+    const type = IMAGE_TYPES[path?.split(".").pop()?.toLowerCase() ?? ""];
+    if (!path || !type) return null;
+    return URL.createObjectURL(new Blob([await readImage(path)], { type }));
+  },
+});
+
+/** Tab and path the preview shows; `null` while it is hidden. */
+let previewKey: string | null = null;
+/** The text last handed to the preview, to skip caret-only updates. */
+let previewedDoc: EditorState["doc"] | null = null;
+let previewTimer = 0;
+
+/** Show the preview for a Markdown tab when the setting is on, and hide it otherwise. */
+function updatePreview(): void {
+  const tab = activeTab();
+  const show = tab !== null && chrome.markdownPreview && isMarkdownPath(tab.path ?? tab.name);
+  previewEl.hidden = !show;
+  const key = show && tab ? `${tab.id}\n${tab.path ?? ""}` : null;
+  // Same document as before: its edits arrive through schedulePreview.
+  if (key === previewKey) return;
+  previewKey = key;
+  previewedDoc = null;
+  window.clearTimeout(previewTimer);
+  preview.reset();
+  if (key) void paintPreview(true);
+}
+
+async function paintPreview(follow: boolean): Promise<void> {
+  const tab = activeTab();
+  if (!tab || previewKey === null) return;
+  previewedDoc = tab.doc.doc;
+  await preview.render(tab.doc.doc.toString());
+  if (follow) syncPreviewScroll();
+}
+
+/** Re-render shortly after an edit, so fast typing renders once. */
+function schedulePreview(): void {
+  const tab = activeTab();
+  if (previewKey === null || !tab || tab.doc.doc === previewedDoc) return;
+  window.clearTimeout(previewTimer);
+  previewTimer = window.setTimeout(() => void paintPreview(false), 120);
+}
+
+/** Scroll the preview to the source line at the top of the editor. */
+function syncPreviewScroll(): void {
+  if (!view || previewKey === null) return;
+  const scroller = view.scrollDOM;
+  const atEnd = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  const height = scroller.getBoundingClientRect().top - view.documentTop;
+  const block = view.lineBlockAtHeight(height);
+  const within = block.height > 0 ? Math.min(1, Math.max(0, (height - block.top) / block.height)) : 0;
+  preview.scrollToLine(view.state.doc.lineAt(block.from).number - 1 + within, atEnd);
+}
+
+/** The preview's text follows the editor's zoom, and its code the editor's font. */
+function stylePreview(): void {
+  previewEl.style.fontSize = `${settings.fontSize + 1}px`;
+  previewEl.style.setProperty("--code-font", fontStackFor(settings.fontFamily));
+}
+
+function toggleMarkdownPreview(): void {
+  chrome.markdownPreview = !chrome.markdownPreview;
+  saveChrome();
+  renderChrome();
 }
 
 function createTab(name: string, text: string, path: string | null, lineEnding: LineEnding): Tab {
@@ -272,9 +372,10 @@ async function refreshLanguage(tab: Tab): Promise<void> {
 
 function showTab(tab: Tab): void {
   activeId = tab.id;
-  editorEl.hidden = false;
+  workspaceEl.hidden = false;
   if (!view) {
     view = new EditorView({ parent: editorEl, state: tab.doc });
+    view.scrollDOM.addEventListener("scroll", syncPreviewScroll, { passive: true });
   } else if (view.state !== tab.doc) {
     view.setState(tab.doc);
   }
@@ -326,7 +427,8 @@ function renderChrome(): void {
   emptyEl.hidden = hasTabs;
   tabsEl.hidden = zenMode || !(hasTabs && chrome.showTabs);
   statusEl.hidden = zenMode || !(hasTabs && chrome.showStatusBar);
-  editorEl.hidden = !hasTabs;
+  workspaceEl.hidden = !hasTabs;
+  updatePreview();
   zenDragEl.hidden = !zenMode;
   zenDragEl.setAttribute("aria-hidden", zenMode ? "false" : "true");
   if (zenMode) closeMenu();
@@ -723,6 +825,7 @@ function setFontFamily(family: FontFamilyId): void {
 }
 
 function pushSettings(): void {
+  stylePreview();
   for (const tab of tabs) {
     if (view && tab.id === activeId) {
       tab.doc = applySettings(view, settings, lightNow());
@@ -802,6 +905,14 @@ function menuItems(name: string): MenuItem[] {
         ? [{ label: "Follow Omarchy Theme", accel: "f", enabled: true, checked: chrome.followOmarchy, run: toggleFollowOmarchy }]
         : []),
       { label: "Light Mode", accel: "m", enabled: !followingOmarchy(), checked: lightNow(), run: toggleLightMode },
+      {
+        label: "Markdown Preview",
+        accel: "p",
+        shortcut: chordHint("view.markdownPreview"),
+        enabled: true,
+        checked: chrome.markdownPreview,
+        run: toggleMarkdownPreview,
+      },
       { label: "Zen Mode", accel: "z", shortcut: chordHint("view.zen"), enabled: true, checked: zenMode, run: toggleZenMode },
       { label: "Zoom In", accel: "i", shortcut: chordHint("view.zoomIn"), enabled: true, run: () => zoom(1) },
       { label: "Zoom Out", accel: "o", shortcut: chordHint("view.zoomOut"), enabled: true, run: () => zoom(-1) },
@@ -958,7 +1069,7 @@ function openMenu(name: string, focusIndex = 0): void {
     if (name === "Edit" && (item.label === "Cut" || item.label === "Find" || item.label === "Select All")) menu.append(separator());
     if (
       name === "View" &&
-      (item.label === "Show Tabs" || item.label === "Zen Mode" || item.label === "Zoom In")
+      (item.label === "Show Tabs" || item.label === "Markdown Preview" || item.label === "Zoom In")
     ) {
       menu.append(separator());
     }
@@ -1269,6 +1380,9 @@ function runCommand(id: CommandId): void {
     case "view.zen":
       toggleZenMode();
       return;
+    case "view.markdownPreview":
+      toggleMarkdownPreview();
+      return;
     case "view.zoomIn":
       zoom(1);
       return;
@@ -1549,6 +1663,7 @@ function bindWindowControls(): void {
 
 async function boot(): Promise<void> {
   applyAppTheme();
+  stylePreview();
   refreshEmptyShortcuts();
   buildMenus();
   bindWindowControls();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { languageFileName, languageForPath, languageSupportForPath } from "./language.ts";
+import { isMarkdownPath, languageFileName, languageForPath, languageSupportForPath } from "./language.ts";
 
 test("languageFileName uses the last path segment", () => {
   assert.equal(languageFileName("C:\\src\\app.py"), "app.py");
@@ -35,6 +35,14 @@ test("languageForPath matches common extensions", () => {
   assert.equal(languageForPath("config.yaml")?.name, "YAML");
   assert.equal(languageForPath("Cargo.toml")?.name, "TOML");
   assert.equal(languageForPath("pom.xml")?.name, "XML");
+});
+
+test("isMarkdownPath recognizes Markdown files", async () => {
+  assert.equal(isMarkdownPath("/home/matt/README.md"), true);
+  assert.equal(isMarkdownPath("notes.markdown"), true);
+  assert.equal(isMarkdownPath("notes.txt"), false);
+  assert.equal(isMarkdownPath("Untitled-1"), false);
+  assert.ok(await languageSupportForPath("README.md"));
 });
 
 test("languageForPath matches special filenames", () => {

@@ -8,12 +8,18 @@ use serde::{Deserialize, Serialize};
 
 const MAX_FILE_BYTES: u64 = 8_000_000;
 const MAX_RECENT: usize = 10;
+const MAX_IMAGE_BYTES: u64 = 16_000_000;
+/// What the Markdown preview may load from disk.
+const IMAGE_EXTENSIONS: &[&str] = &[
+    "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "avif",
+];
 
 const ERR_CHOOSE_FILE: &str = "Choose a file.";
 const ERR_TOO_LARGE: &str = "This file is larger than 8 MB.";
 const ERR_UTF8: &str = "This file isn't UTF-8.";
 const ERR_NOT_FOUND: &str = "File not found.";
 const ERR_READ: &str = "Could not read the file.";
+const ERR_NOT_IMAGE: &str = "Not an image file.";
 const ERR_SAVE: &str = "Could not save the file.";
 const ERR_RECENT_READ: &str = "Could not read recent files.";
 const ERR_RECENT_SAVE: &str = "Could not save recent files.";
@@ -40,6 +46,26 @@ pub fn read_text_file(path: &Path) -> Result<TextDocument, String> {
         .read_to_end(&mut bytes)
         .map_err(map_read_io_error)?;
     decode_text(&bytes)
+}
+
+/// Bytes of an image the Markdown preview links to. Only image extensions, so the
+/// preview cannot be used to read arbitrary files.
+pub fn read_image_file(path: &Path) -> Result<Vec<u8>, String> {
+    let is_image = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()));
+    if !is_image {
+        return Err(ERR_NOT_IMAGE.to_string());
+    }
+    let meta = fs::metadata(path).map_err(map_read_meta_error)?;
+    if !meta.is_file() {
+        return Err(ERR_CHOOSE_FILE.to_string());
+    }
+    if meta.len() > MAX_IMAGE_BYTES {
+        return Err(ERR_TOO_LARGE.to_string());
+    }
+    fs::read(path).map_err(map_read_io_error)
 }
 
 fn map_read_meta_error(error: io::Error) -> String {
@@ -336,6 +362,22 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn read_image_file_only_reads_images() {
+        let dir = TempDir::new("image");
+        let image = dir.path().join("Logo.PNG");
+        let text = dir.path().join("secrets.txt");
+        fs::write(&image, [1u8, 2, 3]).unwrap();
+        fs::write(&text, "hidden").unwrap();
+
+        assert_eq!(read_image_file(&image).unwrap(), vec![1, 2, 3]);
+        assert_eq!(read_image_file(&text).unwrap_err(), ERR_NOT_IMAGE);
+        assert_eq!(
+            read_image_file(&dir.path().join("missing.png")).unwrap_err(),
+            ERR_NOT_FOUND
+        );
     }
 
     fn assert_no_temp_files(dir: &Path) {

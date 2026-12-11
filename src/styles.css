@@ -49,6 +49,23 @@
   --accent: #569cd6;
   --danger: #c45c5c;
   --close: #c42b1c;
+  /* Code colors in the Markdown preview; the Omarchy theme overrides them. */
+  --syn-comment: #6a9955;
+  --syn-keyword: #569cd6;
+  --syn-control: #c586c0;
+  --syn-number: #b5cea8;
+  --syn-string: #ce9178;
+  --syn-escape: #d7ba7d;
+  --syn-type: #4ec9b0;
+  --syn-property: #9cdcfe;
+  --syn-variable: #9cdcfe;
+  --syn-operator: #d4d4d4;
+  --syn-heading: #569cd6;
+  --syn-link: #ce9178;
+  --syn-invalid: #f44747;
+  --tip: #3fb950;
+  --important: #a371f7;
+  --warning: #d29922;
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }
 
@@ -66,6 +83,22 @@
   --caret: #1e1e1e;
   --accent: #0550ae;
   --danger: #a12828;
+  --syn-comment: #6a737d;
+  --syn-keyword: #0550ae;
+  --syn-control: #cf222e;
+  --syn-number: #0550ae;
+  --syn-string: #0a3069;
+  --syn-escape: #0a3069;
+  --syn-type: #953800;
+  --syn-property: #0550ae;
+  --syn-variable: #1e1e1e;
+  --syn-operator: #1e1e1e;
+  --syn-heading: #0550ae;
+  --syn-link: #0a3069;
+  --syn-invalid: #cf222e;
+  --tip: #1a7f37;
+  --important: #8250df;
+  --warning: #9a6700;
 }
 
 * { box-sizing: border-box; }
@@ -280,7 +313,174 @@ button, input { font: inherit; color: inherit; }
 
 .plus { color: var(--faint); font-size: 12px; }
 
-#editor { flex: 1; min-height: 0; overflow: hidden; }
+#workspace { flex: 1; min-height: 0; min-width: 0; display: flex; }
+
+#editor { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+
+#preview {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(121, 121, 121, 0.45) transparent;
+}
+
+/* Rendered Markdown. Font size and --code-font come from the editor settings. */
+.markdown {
+  --code-font: monospace;
+  padding: 20px 28px 48px;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.markdown > * { max-width: 46em; }
+
+.markdown h1, .markdown h2, .markdown h3,
+.markdown h4, .markdown h5, .markdown h6 {
+  margin: 1.4em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.markdown h1 { font-size: 1.9em; }
+.markdown h2 { font-size: 1.45em; }
+.markdown h3 { font-size: 1.2em; }
+.markdown h4, .markdown h5, .markdown h6 { font-size: 1em; }
+.markdown h6 { color: var(--muted); }
+
+.markdown h1, .markdown h2 {
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--line);
+}
+
+.markdown > :first-child { margin-top: 0; }
+
+.markdown p, .markdown ul, .markdown ol, .markdown blockquote,
+.markdown pre, .markdown table { margin: 0 0 1em; }
+
+.markdown ul, .markdown ol { padding-left: 1.6em; }
+.markdown li > ul, .markdown li > ol { margin-bottom: 0; }
+.markdown li.task { list-style: none; }
+.markdown li.task > input, .markdown li.task > p > input { margin: 0 0.4em 0 -1.4em; }
+
+.markdown a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.markdown a:hover { text-decoration: underline; }
+
+.markdown code {
+  font-family: var(--code-font);
+  font-size: 0.92em;
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+
+.markdown pre {
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 10px 12px;
+  overflow: auto;
+  line-height: 1.4;
+}
+
+.markdown pre code { background: none; padding: 0; }
+
+.markdown blockquote {
+  margin-left: 0;
+  padding: 0 0 0 1em;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+.markdown blockquote > :last-child { margin-bottom: 0; }
+
+.markdown .alert {
+  --alert: var(--accent);
+  border-left-color: var(--alert);
+  color: var(--text);
+}
+
+.markdown .alert-tip { --alert: var(--tip); }
+.markdown .alert-important { --alert: var(--important); }
+.markdown .alert-warning { --alert: var(--warning); }
+.markdown .alert-caution { --alert: var(--danger); }
+
+.markdown .alert-title {
+  display: block;
+  margin-bottom: 0.3em;
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.markdown .front-matter { color: var(--muted); font-size: 0.9em; }
+
+.markdown .footnotes { color: var(--muted); font-size: 0.9em; }
+.markdown .footnote-ref { line-height: 0; }
+
+.markdown details { margin: 0 0 1em; }
+.markdown summary { cursor: pointer; }
+.markdown details[open] > summary { margin-bottom: 0.6em; }
+
+.markdown kbd {
+  font-family: var(--code-font);
+  font-size: 0.88em;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.05em 0.4em;
+}
+
+/* Code block colors: `tok-*` classes from the same parsers the editor highlights with. */
+.markdown .tok-comment, .markdown .tok-meta { color: var(--syn-comment); }
+.markdown .tok-keyword, .markdown .tok-atom, .markdown .tok-bool { color: var(--syn-keyword); }
+.markdown .tok-number, .markdown .tok-literal { color: var(--syn-number); }
+.markdown .tok-string, .markdown .tok-inserted { color: var(--syn-string); }
+.markdown .tok-string2 { color: var(--syn-escape); }
+.markdown .tok-typeName, .markdown .tok-className, .markdown .tok-namespace, .markdown .tok-macroName { color: var(--syn-type); }
+.markdown .tok-propertyName, .markdown .tok-labelName { color: var(--syn-property); }
+.markdown .tok-variableName { color: var(--syn-variable); }
+.markdown .tok-variableName2 { color: var(--syn-keyword); }
+.markdown .tok-operator, .markdown .tok-punctuation { color: var(--syn-operator); }
+.markdown .tok-heading { color: var(--syn-heading); font-weight: 600; }
+.markdown .tok-link, .markdown .tok-url { color: var(--syn-link); }
+.markdown .tok-emphasis { font-style: italic; }
+.markdown .tok-strong { font-weight: 600; }
+.markdown .tok-deleted, .markdown .tok-invalid { color: var(--syn-invalid); }
+
+.markdown hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1.6em 0;
+}
+
+.markdown img { max-width: 100%; }
+
+.markdown .math-block {
+  margin: 0 0 1em;
+  padding: 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.markdown .katex-display { margin: 0; }
+.markdown .katex-error { color: var(--danger) !important; font-family: var(--code-font); }
+
+.markdown table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+
+.markdown th, .markdown td {
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+}
+
+.markdown th { background: var(--raised); font-weight: 600; }
 
 body.zen #titlebar,
 body.zen #tabs,

@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use files::TextDocument;
 use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, FilePath};
+use tauri_plugin_opener::OpenerExt;
 
 /// Serializes read-modify-write of `{app_config_dir}/recent.json`.
 struct RecentFiles {
@@ -25,6 +26,30 @@ fn read_text(path: String) -> Result<TextDocument, String> {
 #[tauri::command]
 fn write_text(path: String, text: String, line_ending: String) -> Result<(), String> {
     files::write_text_file(Path::new(&path), &text, &line_ending)
+}
+
+/// Raw bytes of an image referenced from a Markdown preview.
+#[tauri::command]
+fn read_image(path: String) -> Result<tauri::ipc::Response, String> {
+    files::read_image_file(Path::new(&path)).map(tauri::ipc::Response::new)
+}
+
+/// Open a link from a Markdown preview in the default browser or mail client.
+#[tauri::command]
+fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    if !is_external_url(&url) {
+        return Err("Only web and mail links can be opened.".to_string());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| "Could not open the link.".to_string())
+}
+
+fn is_external_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    ["http://", "https://", "mailto:"]
+        .iter()
+        .any(|scheme| lower.starts_with(scheme))
 }
 
 #[tauri::command]
@@ -97,6 +122,7 @@ fn startup_files() -> Vec<String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             #[cfg(desktop)]
             {
@@ -113,6 +139,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_text,
             write_text,
+            read_image,
+            open_external,
             pick_open_paths,
             pick_save_path,
             load_recent,
@@ -194,4 +222,19 @@ fn recent_store_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .app_config_dir()
         .map(|dir| dir.join("recent.json"))
         .map_err(|_| "Could not find the config folder.".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_external_url;
+
+    #[test]
+    fn only_web_and_mail_links_are_external() {
+        assert!(is_external_url("https://example.com"));
+        assert!(is_external_url("HTTP://example.com"));
+        assert!(is_external_url("mailto:someone@example.com"));
+        assert!(!is_external_url("file:///etc/passwd"));
+        assert!(!is_external_url("/usr/bin/true"));
+        assert!(!is_external_url("javascript:alert(1)"));
+    }
 }

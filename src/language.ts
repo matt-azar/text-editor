@@ -18,11 +18,27 @@ function loadZig(): Promise<LanguageSupport> {
 }
 
 /**
+ * GitHub-flavored Markdown (tables, task lists, strikethrough) with fenced code blocks
+ * highlighted in their own language. The pack's Markdown is plain CommonMark without either.
+ */
+function loadMarkdown(): Promise<LanguageSupport> {
+  return import("@codemirror/lang-markdown").then((mod) =>
+    mod.markdown({ base: mod.markdownLanguage, codeLanguages: languages }),
+  );
+}
+
+/**
  * Extra languages / filename aliases ahead of `@codemirror/language-data`.
  * C and C++ come from the pack; Zig, Makefile, Dockerfile variants, and a few
  * shell extensions are wired here.
  */
 const extras: LanguageDescription[] = [
+  LanguageDescription.of({
+    name: "Markdown",
+    alias: ["md"],
+    extensions: ["md", "markdown", "mkd", "mdown"],
+    load: () => loadMarkdown(),
+  }),
   LanguageDescription.of({
     name: "Zig",
     alias: ["zig"],
@@ -62,6 +78,22 @@ export function languageForPath(pathOrName: string | null | undefined): Language
   const name = languageFileName(pathOrName);
   if (!name) return null;
   return LanguageDescription.matchFilename(languages, name) ?? null;
+}
+
+/** True for files the Markdown preview can render. */
+export function isMarkdownPath(pathOrName: string | null | undefined): boolean {
+  return languageForPath(pathOrName)?.name === "Markdown";
+}
+
+/** Parser for a language as named on a Markdown code fence (`js`, `python`, `sh` …), or `null`. */
+export async function parserForLanguageName(name: string): Promise<LanguageSupport["language"]["parser"] | null> {
+  const desc = LanguageDescription.matchLanguageName(languages, name, true);
+  if (!desc) return null;
+  try {
+    return (await desc.load()).language.parser;
+  } catch {
+    return null;
+  }
 }
 
 /** CodeMirror language support for a path, or `[]` when unknown / plain text. */

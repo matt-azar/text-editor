@@ -5,6 +5,7 @@ A small frameless text editor for Windows and Linux, built with Tauri 2 and Code
 ## Features
 
 - Tabs; the Open dialog takes several files at once, each opening in its own tab.
+- Markdown: GitHub-flavored syntax with highlighted code blocks, and a live preview beside the text (**View › Markdown Preview**, Ctrl+Shift+M) that scrolls with the editor. The preview renders tables, task lists, footnotes, alerts (`> [!NOTE]`), front matter, colored code blocks, the document's own HTML (sanitized), and `$inline$` and `$$block$$` math with KaTeX, bundled so it works offline.
 - Optional Vim mode, with `:w`, `:q`, `:wq`, `:x` and `:qa`.
 - Multiple carets with Ctrl+Alt+Up/Down.
 - **Settings › Programming:** auto-close brackets, and autocomplete (off by default) that suggests words from the file plus language keywords.

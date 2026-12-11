@@ -12,6 +12,8 @@ export type PreviewHost = {
 export type Preview = {
   /** Replace the preview with `text` rendered; keeps the scroll position. */
   render(text: string): Promise<void>;
+  /** Resolves when the rendered document's images and math fonts have loaded, or failed to. */
+  ready(): Promise<void>;
   /** Scroll so source `line` (fractional, 0-based) is at the top, or to the bottom when `atEnd`. */
   scrollToLine(line: number, atEnd: boolean): void;
   /** Empty the pane and forget loaded images, for another document or when hiding. */
@@ -84,6 +86,28 @@ export function createPreview(el: HTMLElement, host: PreviewHost): Preview {
       anchors = null;
       loadImages();
       el.scrollTop = top;
+    },
+    async ready() {
+      await Promise.all(images.values());
+      const loading = [...el.querySelectorAll("img")]
+        .filter((img) => img.src && !img.complete)
+        .map(
+          (img) =>
+            new Promise((done) => {
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+            }),
+        );
+      // A web image that never answers should not hold the caller forever.
+      await Promise.race([Promise.all(loading), new Promise((done) => setTimeout(done, 5000))]);
+      if (el.querySelector(".katex")) {
+        const fonts: Promise<unknown>[] = [];
+        document.fonts.forEach((font) => {
+          if (font.family.includes("KaTeX")) fonts.push(font.load().catch(() => null));
+        });
+        await Promise.all(fonts);
+      }
+      await document.fonts.ready;
     },
     scrollToLine(line, atEnd) {
       anchors ??= measure();

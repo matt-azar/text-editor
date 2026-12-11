@@ -52,6 +52,14 @@ fn is_external_url(url: &str) -> bool {
         .any(|scheme| lower.starts_with(scheme))
 }
 
+/// Open the system print dialog for the window; "Print to File" there saves a PDF.
+#[tauri::command]
+async fn print_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    window
+        .print()
+        .map_err(|_| "Could not open the print dialog.".to_string())
+}
+
 #[tauri::command]
 async fn pick_open_paths(app: tauri::AppHandle) -> Result<Option<Vec<String>>, String> {
     pick_paths("Could not open the file dialog.", move || {
@@ -141,6 +149,7 @@ pub fn run() {
             write_text,
             read_image,
             open_external,
+            print_window,
             pick_open_paths,
             pick_save_path,
             load_recent,

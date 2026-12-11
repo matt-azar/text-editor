@@ -12,6 +12,7 @@ import {
   pickOpenPaths,
   pickSavePath,
   openExternal,
+  printWindow,
   readImage,
   readText,
   rememberRecent,
@@ -46,7 +47,7 @@ import {
 } from "./editor.ts";
 import { isMarkdownPath, languageSupportForPath } from "./language.ts";
 import { localTarget } from "./markdown.ts";
-import { createPreview } from "./preview.ts";
+import { createPreview, type PreviewHost } from "./preview.ts";
 import {
   chordFromEvent,
   chordLookup,
@@ -159,6 +160,7 @@ const emptyEl = document.querySelector("#empty") as HTMLElement;
 const workspaceEl = document.querySelector("#workspace") as HTMLElement;
 const editorEl = document.querySelector("#editor") as HTMLElement;
 const previewEl = document.querySelector("#preview") as HTMLElement;
+const printEl = document.querySelector("#print-doc") as HTMLElement;
 const statusEl = document.querySelector("#status") as HTMLElement;
 const statusPath = document.querySelector("#status-path") as HTMLElement;
 const statusPos = document.querySelector("#status-pos") as HTMLElement;
@@ -264,7 +266,7 @@ const IMAGE_TYPES: Record<string, string> = {
   avif: "image/avif",
 };
 
-const preview = createPreview(previewEl, {
+const previewHost: PreviewHost = {
   openLink(href) {
     if (/^(https?:|mailto:)/i.test(href)) {
       void openExternal(href).catch((error: unknown) => showError(errorText(error)));
@@ -281,7 +283,29 @@ const preview = createPreview(previewEl, {
     if (!path || !type) return null;
     return URL.createObjectURL(new Blob([await readImage(path)], { type }));
   },
-});
+};
+
+const preview = createPreview(previewEl, previewHost);
+/** Off-screen copy of the document that the print styles put on paper. */
+const printer = createPreview(printEl, previewHost);
+
+/**
+ * Print the rendered Markdown through the system dialog, whose "Print to File" saves a PDF.
+ * The copy stays rendered afterwards: the dialog outlives this call and prints from it.
+ */
+async function exportPdf(): Promise<void> {
+  const tab = activeTab();
+  if (!tab || !isMarkdownPath(tab.path ?? tab.name)) return;
+  try {
+    printer.reset();
+    await printer.render(tab.doc.doc.toString());
+    await printer.ready();
+    if (inTauri()) await printWindow();
+    else window.print();
+  } catch (error) {
+    await showError(errorText(error));
+  }
+}
 
 /** Tab and path the preview shows; `null` while it is hidden. */
 let previewKey: string | null = null;
@@ -335,6 +359,7 @@ function syncPreviewScroll(): void {
 function stylePreview(): void {
   previewEl.style.fontSize = `${settings.fontSize + 1}px`;
   previewEl.style.setProperty("--code-font", fontStackFor(settings.fontFamily));
+  printEl.style.setProperty("--code-font", fontStackFor(settings.fontFamily));
 }
 
 function toggleMarkdownPreview(): void {
@@ -846,6 +871,8 @@ function withEditor(action: (editor: EditorView) => unknown): void {
 function menuItems(name: string): MenuItem[] {
   const hasTab = activeTab() !== null;
   if (name === "File") {
+    const tab = activeTab();
+    const isMarkdown = tab !== null && isMarkdownPath(tab.path ?? tab.name);
     const recentItems: MenuItem[] = recent.length
       ? recent.map((path) => ({
           label: fileName(path),
@@ -860,6 +887,7 @@ function menuItems(name: string): MenuItem[] {
       { label: "Open Recent", accel: "r", shortcut: chordHint("file.recent"), enabled: recent.length > 0, children: recentItems },
       { label: "Save", accel: "s", shortcut: chordHint("file.save"), enabled: hasTab, run: () => saveActive(false) },
       { label: "Save As…", accel: "a", shortcut: chordHint("file.saveAs"), enabled: hasTab, run: () => saveActive(true) },
+      { label: "Export as PDF…", accel: "p", shortcut: chordHint("file.exportPdf"), enabled: isMarkdown, run: () => exportPdf() },
       { label: "Close", accel: "c", shortcut: chordHint("file.close"), enabled: hasTab, run: () => { const tab = activeTab(); if (tab) return closeTab(tab); } },
       { label: "Exit", accel: "x", shortcut: chordHint("file.exit"), enabled: true, run: () => exitApp() },
     ];
@@ -1335,6 +1363,9 @@ function runCommand(id: CommandId): void {
       return;
     case "file.saveAs":
       void saveActive(true);
+      return;
+    case "file.exportPdf":
+      void exportPdf();
       return;
     case "file.close": {
       const tab = activeTab();

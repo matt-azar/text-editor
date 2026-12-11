@@ -35,6 +35,11 @@ export function openExternal(url: string): Promise<void> {
   return invoke("open_external", { url });
 }
 
+/** Show the system print dialog for the window. Returns once it is requested, not when it closes. */
+export function printWindow(): Promise<void> {
+  return invoke("print_window");
+}
+
 export function loadRecent(): Promise<string[]> {
   return invoke<string[]>("load_recent");
 }

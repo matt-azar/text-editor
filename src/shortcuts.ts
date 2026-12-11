@@ -6,6 +6,7 @@ export const COMMAND_DEFS = [
   { id: "file.recent", label: "Open Recent", defaultChord: "Ctrl+R" },
   { id: "file.save", label: "Save", defaultChord: "Ctrl+S" },
   { id: "file.saveAs", label: "Save As", defaultChord: "Ctrl+Shift+S" },
+  { id: "file.exportPdf", label: "Export as PDF", defaultChord: "Ctrl+P" },
   { id: "file.close", label: "Close File", defaultChord: "Ctrl+W" },
   { id: "file.exit", label: "Exit", defaultChord: "Ctrl+Shift+W" },
   { id: "edit.find", label: "Find", defaultChord: "Ctrl+F" },

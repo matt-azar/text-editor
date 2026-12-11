@@ -822,4 +822,71 @@ body.zen #editor {
   margin-left: auto;
 }
 
+/* The copy of a Markdown document that Export as PDF prints. Laid out off screen, not
+   display: none, so its images and math fonts are loaded before the print dialog opens. */
+#print-doc {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 180mm;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@page { margin: 18mm 16mm; }
+
+@media print {
+  /* A dark color scheme would paint the page margins and form controls dark. */
+  :root { color-scheme: light !important; }
+
+  html, body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  #app, #modal, .menu, .flyout { display: none !important; }
+
+  /* Paper is white whatever the app's theme. */
+  #print-doc {
+    position: static;
+    width: auto;
+    visibility: visible;
+    padding: 0;
+    font-size: 11pt;
+    color: #1e1e1e;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    --text: #1e1e1e;
+    --muted: #57606a;
+    --line: #d0d7de;
+    --raised: #f3f4f6;
+    --accent: #0550ae;
+    --danger: #a12828;
+    --tip: #1a7f37;
+    --important: #8250df;
+    --warning: #9a6700;
+    --syn-comment: #6a737d;
+    --syn-keyword: #0550ae;
+    --syn-control: #cf222e;
+    --syn-number: #0550ae;
+    --syn-string: #0a3069;
+    --syn-escape: #0a3069;
+    --syn-type: #953800;
+    --syn-property: #0550ae;
+    --syn-variable: #1e1e1e;
+    --syn-operator: #1e1e1e;
+    --syn-heading: #0550ae;
+    --syn-link: #0a3069;
+    --syn-invalid: #cf222e;
+  }
+
+  #print-doc > * { max-width: none; }
+  #print-doc pre { white-space: pre-wrap; overflow: visible; }
+  #print-doc table { display: table; width: auto; overflow: visible; }
+  #print-doc .math-block { overflow: visible; }
+  #print-doc pre, #print-doc blockquote, #print-doc tr, #print-doc img, #print-doc .math-block { break-inside: avoid; }
+  #print-doc h1, #print-doc h2, #print-doc h3, #print-doc h4, #print-doc h5, #print-doc h6 { break-after: avoid; }
+}
+
 [hidden] { display: none !important; }
